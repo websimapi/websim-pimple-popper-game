@@ -123,6 +123,12 @@ function init() {
         roughness: 0.8,
         morphTargets: true
     });
+    // Create the fullbright material here, even if it's not used immediately
+    fullbrightMaterial = new THREE.MeshBasicMaterial({
+        map: standardMaterial.map,
+        morphTargets: true,
+        toneMapped: false
+    });
 
     textureLoader.load('/mike_facemap3.png', (texture) => {
         texture.colorSpace = THREE.SRGBColorSpace;
@@ -130,32 +136,18 @@ function init() {
         texture.wrapT = THREE.RepeatWrapping;
         standardMaterial.map = texture;
         standardMaterial.needsUpdate = true;
+        // Also apply to fullbright material
+        fullbrightMaterial.map = texture;
+        fullbrightMaterial.needsUpdate = true;
     }, undefined, (error) => {
         console.error('Error loading default texture.', error);
     });
 
-    // UI
-    document.getElementById('submit-expression').addEventListener('click', handleLLMSubmit);
-    document.getElementById('import-animation').addEventListener('click', handleImportAnimation);
-    document.getElementById('save-animation').addEventListener('click', saveAnimationToFile);
-    document.getElementById('import-fbx').addEventListener('click', handleImportFBX);
-    document.getElementById('import-texture').addEventListener('click', handleImportTexture);
-    document.getElementById('loop-animation').addEventListener('change', (e) => {
-        loopAnimation = e.target.checked;
-        if (!isAnimating) {
-            animationProgress = 0; // Reset progress if we stop looping and aren't animating
-        }
-    });
-    document.getElementById('fullbright-checkbox').addEventListener('change', handleFullbrightToggle);
-    document.getElementById('alpha-checkbox').addEventListener('change', handleAlphaToggle);
-    // Listener for the new bone movement checkbox
-    document.getElementById('bone-movement-checkbox').addEventListener('change', (e) => {
-        // This is mainly for the AI prompt, no immediate visual change needed here.
-    });
-
-    // Event Listeners
+    // UI event listeners for the game
     document.getElementById('start-button').addEventListener('click', startGame);
     document.getElementById('restart-button').addEventListener('click', startGame);
+    
+    // Core event listeners
     window.addEventListener('resize', onWindowResize);
     renderer.domElement.addEventListener('click', onCanvasClick);
     
@@ -810,11 +802,11 @@ async function triggerPimplePopReaction() {
 You will respond with a JSON object containing a 'frames' array for ${frameCount} frames.
 - For each frame, provide a JSON object with control names and their influence values.
 - You can control head rotation using 'headYaw' (range -0.5 to 0.5) and 'headPitch' (range -0.3 to 0.3).
-- You can control shape keys with values from 0.0 to 1.0.
+- You can control shape keys (morph targets) with values from 0.0 to 1.0.
 - The animation must start and end at a neutral pose (all values at 0) to smoothly return to the base expression.
 - Be subtle. Most values should be low. High values (above 0.5) should be used sparingly.
 - You can also control bone rotations via a "boneRotations" key. Use small radian values (e.g., -0.5 to 0.5).
-- Only use controls from the provided lists.
+- Only use controls from the provided list. Do not invent new ones.
 
 Available Bones: ${boneNames.join(', ')}
 Available Shape Keys: ${shapeKeyNames.join(', ')}
@@ -851,6 +843,7 @@ Respond directly with a JSON object with a 'frames' property, and no other text.
                     for (const boneName in frame.boneRotations) {
                         if (bonesByName.hasOwnProperty(boneName)) {
                             const rot = frame.boneRotations[boneName];
+                            // Negate the rotation values from the AI to flip the animation.
                             boneRotations[boneName] = {
                                 x: -(parseFloat(rot.x) || 0),
                                 y: -(parseFloat(rot.y) || 0),
@@ -917,8 +910,7 @@ You must generate exactly ${frameCount} frames.
 - The animation should smoothly transition through the expression over the given number of frames.
 - The animation should ideally start and end at a neutral pose (all values near 0) to allow for smooth looping, unless the user's prompt implies a continuous state.
 - Be subtle. Most values should be low. High values (above 0.5) should be used sparingly for strong expressions.
-- Only use controls from the provided list. Do not invent new ones.
-`;
+- Only use controls from the provided list. Do not invent new ones.`;
 
     if (enableBoneMovement && boneNames.length > 0) {
         systemPrompt += `
