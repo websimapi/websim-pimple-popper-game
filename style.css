@@ -1,0 +1,343 @@
+body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #eee;
+    background-color: #111;
+    overflow: hidden; /* Hide body scrollbars */
+}
+
+canvas {
+    display: block;
+    cursor: crosshair;
+}
+
+#start-overlay, #win-screen {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.8);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    z-index: 10;
+    color: #eee;
+}
+
+#start-overlay h1, #win-screen h1 {
+    font-size: 3em;
+    margin-bottom: 20px;
+    color: #fff;
+}
+
+#start-overlay p, #win-screen p {
+    font-size: 1.2em;
+    margin-bottom: 30px;
+}
+
+#start-button, #restart-button {
+    padding: 15px 30px;
+    font-size: 1.5em;
+    color: white;
+    background-color: #e64a19; /* A popping color */
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+#start-button:hover, #restart-button:hover {
+    background-color: #f57c00;
+}
+
+#game-ui {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    background: rgba(0, 0, 0, 0.7);
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-size: 1.1em;
+    z-index: 5;
+}
+
+#game-ui p {
+    margin: 5px 0;
+}
+
+#info {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    width: 300px;
+    padding: 15px;
+    background: rgba(0, 0, 0, 0.6);
+    border-radius: 8px;
+    box-sizing: border-box;
+    max-height: calc(100vh - 20px);
+    overflow-y: auto;
+    -webkit-font-smoothing: antialiased;
+    /* Prevent OrbitControls zoom when scrolling over the panel */
+    pointer-events: auto;
+}
+
+#llm-controls {
+    padding-bottom: 15px;
+    margin-bottom: 15px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+#animation-title {
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #eee;
+    padding: 5px;
+    border-radius: 4px;
+    flex-grow: 1; /* Allow it to take available space */
+}
+
+#expression-input {
+    width: 100%;
+    height: 60px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 4px;
+    color: #eee;
+    padding: 8px;
+    margin-bottom: 10px;
+    font-family: inherit;
+    resize: vertical;
+    box-sizing: border-box;
+}
+
+.control-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+#loop-animation {
+    transform: scale(1.2);
+    accent-color: #4a90e2;
+}
+
+.control-row input[type="checkbox"] {
+    transform: scale(1.2);
+    accent-color: #4a90e2;
+}
+
+.control-row label {
+    margin-bottom: 0;
+    white-space: nowrap;
+    margin-right: 10px;
+}
+
+#frames-input {
+    width: 70px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #eee;
+    padding: 5px;
+    border-radius: 4px;
+    text-align: center;
+}
+
+#submit-expression {
+    background-color: #4a90e2; /* A nice blue for submitting */
+}
+
+#import-animation {
+    background-color: #17a2b8; /* A teal/cyan for import */
+}
+
+#import-fbx {
+    background-color: #fd7e14; /* An orange for custom FBX import */
+}
+
+#import-texture {
+    background-color: #6f42c1; /* A purple for texture import */
+}
+
+.button-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 5px;
+}
+
+.button-row.second-row {
+    margin-top: 10px;
+}
+
+.button-row button {
+    flex: 1;
+    padding: 10px;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    font-size: 1em;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+#save-animation {
+    background-color: #28a745; /* A nice green for saving */
+}
+
+.button-row button:hover:not(:disabled) {
+    filter: brightness(1.15);
+}
+
+#import-animation:hover:not(:disabled) {
+    background-color: #138496;
+}
+
+#import-fbx:hover:not(:disabled) {
+    background-color: #e66a00;
+}
+
+#import-texture:hover:not(:disabled) {
+    background-color: #5a32a3;
+}
+
+#save-animation:hover:not(:disabled) {
+    background-color: #218838;
+}
+
+#submit-expression:hover:not(:disabled) {
+    background: #357abd;
+}
+
+.button-row button:disabled {
+    background: #555;
+    cursor: not-allowed;
+    filter: none;
+}
+
+#status-message {
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0, 0, 0, 0.7);
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-size: 1em;
+    color: #aaa;
+    text-align: center;
+    min-height: 1.2em;
+    z-index: 5;
+    display: none; /* Initially hidden */
+    pointer-events: none;
+}
+
+/* Custom scrollbar for webkit browsers */
+#info::-webkit-scrollbar {
+  width: 8px;
+}
+
+#info::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+}
+
+#info::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.3);
+  border-radius: 4px;
+}
+
+#info::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.5);
+}
+
+#bone-controls-container {
+    margin-top: 20px;
+}
+
+#bone-controls-container h2 {
+    margin-top: 0;
+    margin-bottom: 15px;
+    font-size: 1.2em;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+    padding-bottom: 10px;
+}
+
+.bone-control {
+    margin-bottom: 15px;
+    padding: 10px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 4px;
+}
+
+.bone-control-label {
+    font-weight: bold;
+    font-size: 0.9em;
+    margin-bottom: 8px;
+    display: block;
+}
+
+.bone-slider-container {
+    display: flex;
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+.bone-slider-container label {
+    font-size: 0.8em;
+    width: 20px;
+    margin-bottom: 0;
+    color: #ccc;
+}
+
+h1 {
+    margin-top: 0;
+    margin-bottom: 15px;
+    font-size: 1.5em;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+    padding-bottom: 10px;
+}
+
+.slider-container {
+    margin-bottom: 12px;
+}
+
+label {
+    display: block;
+    font-size: 0.9em;
+    margin-bottom: 5px;
+    text-transform: capitalize;
+}
+
+input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 3px;
+    outline: none;
+    transition: background 0.2s;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    background: #ffffff;
+    cursor: pointer;
+    border-radius: 50%;
+    border: 2px solid #333;
+}
+
+input[type="range"]::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    background: #ffffff;
+    cursor: pointer;
+    border-radius: 50%;
+    border: 2px solid #333;
+}
