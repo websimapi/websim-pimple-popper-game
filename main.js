@@ -186,6 +186,12 @@ function updateUI() {
     document.getElementById('remaining').textContent = pimples.length;
 }
 
+function onWindowResize() {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+}
+
 function onCanvasClick(event) {
     if (pimples.length === 0 || isAnimating) return; // Don't pop while animating
 
