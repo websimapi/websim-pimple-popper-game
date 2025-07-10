@@ -24,6 +24,8 @@ const mouse = new THREE.Vector2();
 let score = 0;
 let audioContext;
 const audioBuffers = {};
+let nextPimpleTime = 0;
+const pimpleSpawnRate = 2; // seconds
 
 // --- AUDIO SETUP ---
 async function initAudio() {
@@ -175,7 +177,10 @@ function resetGame() {
     
     score = 0;
     updateUI();
-
+    
+    // Set timer for first pimple
+    nextPimpleTime = clock.getElapsedTime() + pimpleSpawnRate;
+    
     if (model) {
         spawnPimples();
     }
@@ -227,39 +232,59 @@ function popPimple(pimpleMesh) {
     // Check for win condition
     if (pimples.length === 0) {
         setTimeout(() => {
-            document.getElementById('win-screen').style.display = 'flex';
+            // Only show win screen if the game hasn't restarted
+            if (document.getElementById('game-ui').style.display === 'block') {
+                 document.getElementById('win-screen').style.display = 'flex';
+            }
         }, 2000); // Wait 2 seconds before showing win screen
     }
 }
 
 function spawnPimples() {
-    const pimpleMaterial = new THREE.MeshStandardMaterial({ color: 0xff0000, roughness: 0.5 });
-    const pimpleGeometry = new THREE.SphereGeometry(0.015, 16, 16);
+    // This function is now deprecated in favor of spawnSinglePimple over time.
+    // Kept here in case we want to revert to a level-based system.
+    // Initially start with a few pimples for immediate action.
+    for (let i = 0; i < 3; i++) {
+        spawnSinglePimple();
+    }
+}
 
-    const locations = [
-        { pos: new THREE.Vector3(0.06, 0.6, 0.8), normal: new THREE.Vector3(0, 0, 1) }, // Forehead
-        { pos: new THREE.Vector3(-0.08, 0.65, 0.8), normal: new THREE.Vector3(0, 0, 1) }, // Forehead
-        { pos: new THREE.Vector3(0.15, 0.4, 0.85), normal: new THREE.Vector3(1, 0, 1).normalize() }, // Right Cheek
-        { pos: new THREE.Vector3(-0.1, 0.2, 0.9), normal: new THREE.Vector3(-1, 0, 1).normalize() }, // Left Cheek
-        { pos: new THREE.Vector3(0.05, 0.05, 0.9), normal: new THREE.Vector3(0, 0, 1) }, // Chin
-    ];
+function spawnSinglePimple() {
+    if (!meshWithMorphs) return;
 
-    locations.forEach(loc => {
-        raycaster.set(loc.pos, loc.normal.clone().negate());
-        const intersects = raycaster.intersectObject(meshWithMorphs);
+    // A simple bounding volume for where pimples can spawn on the face
+    // These values are based on observation of the model's position and scale.
+    const spawnArea = {
+        min: new THREE.Vector3(-0.25, 0.1, 0.8),
+        max: new THREE.Vector3(0.25, 0.7, 0.8)
+    };
 
-        if (intersects.length > 0) {
-            const intersectPoint = intersects[0].point;
-            const pimple = new THREE.Mesh(pimpleGeometry, pimpleMaterial);
-            pimple.position.copy(intersectPoint);
-            pimple.castShadow = true;
-            // Add pimple to the main scene, not the model, to avoid weird scaling/rotation issues
-            scene.add(pimple);
-            pimples.push(pimple);
-        }
-    });
+    // Random point in front of the face
+    const origin = new THREE.Vector3(
+        THREE.MathUtils.randFloat(spawnArea.min.x, spawnArea.max.x),
+        THREE.MathUtils.randFloat(spawnArea.min.y, spawnArea.max.y),
+        spawnArea.max.z + Math.random() * 0.5 // Start slightly in front
+    );
 
-    updateUI();
+    // Raycast towards the back of the head
+    const direction = new THREE.Vector3(0, 0, -1);
+    
+    raycaster.set(origin, direction);
+    const intersects = raycaster.intersectObject(meshWithMorphs, false);
+
+    if (intersects.length > 0) {
+        const intersectPoint = intersects[0].point;
+        
+        const pimpleMaterial = new THREE.MeshStandardMaterial({ color: 0xff0000, roughness: 0.5 });
+        const pimpleGeometry = new THREE.SphereGeometry(0.015, 16, 16);
+
+        const pimple = new THREE.Mesh(pimpleGeometry, pimpleMaterial);
+        pimple.position.copy(intersectPoint);
+        pimple.castShadow = true;
+        scene.add(pimple);
+        pimples.push(pimple);
+        updateUI();
+    }
 }
 
 function setupModel(fbxObject) {
@@ -315,7 +340,7 @@ function setupModel(fbxObject) {
     
     // Spawn pimples now that the model mesh is available
     if (document.getElementById('start-overlay').style.display === 'none') {
-       spawnPimples();
+       resetGame();
     }
 }
 
@@ -625,6 +650,7 @@ function loadAnimationData(data) {
             for(const boneName in frame.boneRotations) {
                 if (bonesByName.hasOwnProperty(boneName)) {
                     const rot = frame.boneRotations[boneName];
+                    // Negate the rotation values from the AI to flip the animation.
                     boneRotations[boneName] = {
                         x: -(parseFloat(rot.x) || 0),
                         y: -(parseFloat(rot.y) || 0),
@@ -708,7 +734,14 @@ function skeletonToBoneNameArray(skeleton) {
 function animate() {
     requestAnimationFrame(animate);
     const deltaTime = clock.getDelta();
+    const elapsedTime = clock.getElapsedTime();
     controls.update();
+
+    // Check if it's time to spawn a new pimple
+    if (elapsedTime > nextPimpleTime && document.getElementById('game-ui').style.display === 'block') {
+        spawnSinglePimple();
+        nextPimpleTime = elapsedTime + pimpleSpawnRate;
+    }
 
     if (isAnimating && animationFrames.length > 0) {
         animationProgress += deltaTime;
